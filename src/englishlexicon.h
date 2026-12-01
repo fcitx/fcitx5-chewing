@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include "dailywords.h"
 #include "storywords.h"
+#include "powerwords.h"
 #include <fcitx-utils/standardpaths.h>
 #include <fstream>
 #include <set>
@@ -31,7 +32,7 @@ public:
     // Keep explicitly supported short English words such as "is".
     // User additions and removals are applied after both built-in lists.
     std::istringstream builtins(
-        "api app bash browser bug build chat chrome clang client code commit "
+        "abc api app bash browser bug build chat chrome clang client code commit gpt "
         "config cpp css database debug desktop docker email error fcitx firefox "
         "git github google gpu html http https input is java javascript json "
         "kernel keyboard linux log markdown node npm openai package pip "
@@ -54,6 +55,8 @@ public:
     }
     std::istringstream story{std::string(storyEnglishWords)};
     while (story >> word) { words_.insert(word); }
+    std::istringstream power{std::string(powerEnglishWords)};
+    while (power >> word) { words_.insert(word); }
     if (!root.empty()) {
       std::ifstream file(root / "mixed-chewing/english.txt");
       std::string line;
@@ -68,9 +71,9 @@ public:
         }
         word = lower(word);
         if (word.empty() || word.size() > 64 || word.front() == '\'' ||
-            word.back() == '\'' || word.find("''") != std::string::npos ||
+            word.back() == '\'' || !(word.front() >= 'a' && word.front() <= 'z') || word.find("''") != std::string::npos ||
             !std::all_of(word.begin(), word.end(),
-                         [](char c) { return (c >= 'a' && c <= 'z') || c == '\''; })) {
+                         [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '\''; })) {
           continue;
         }
         if (remove) {
@@ -86,11 +89,12 @@ public:
   bool isWord(const std::string &word) const {
     const auto value = lower(word);
     if (excluded_.contains(value)) { return false; }
-    return words_.contains(value) ||
+    return words_.contains(value) || isIdentifier(value) ||
         (value.ends_with("'s") && possessiveBase(value.substr(0, value.size() - 2)));
   }
   bool isPrefix(const std::string &prefix) const {
     const auto value = lower(prefix);
+    if (isIdentifier(value)) return !excluded_.contains(value);
     const auto it = words_.lower_bound(value);
     if (it != words_.end() && it->starts_with(value)) { return true; }
     const auto apostrophe = value.find('\'');
@@ -102,6 +106,15 @@ public:
   }
 
 private:
+  static bool isIdentifier(const std::string &value) {
+    if (value.empty() || value.size() > 64 || value.front() < 'a' || value.front() > 'z') return false;
+    bool digit = false;
+    for (char c : value) {
+      if (c >= '0' && c <= '9') digit = true;
+      else if (c < 'a' || c > 'z') return false;
+    }
+    return digit;
+  }
   bool possessiveBase(const std::string &base) const {
     return !base.empty() && base.find('\'') == std::string::npos && words_.contains(base);
   }

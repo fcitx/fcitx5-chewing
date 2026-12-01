@@ -645,9 +645,13 @@ bool MixedChewingEngine::handleMixedKey(const InputMethodEntry &entry, KeyEvent 
       return false;
     }
   }
+  // A digit can extend an English preedit, never an active native candidate list.
+  const bool hsuLayout = *config_.Layout == MixedChewingLayout::Hsu ||
+      *config_.Layout == MixedChewingLayout::DvorakHsu;
+  const bool digit = hsuLayout && !english_.empty() && key.isSimple() && sym >= '0' && sym <= '9';
   const bool apostrophe = !english_.empty() && key.check(FcitxKey_apostrophe) &&
       englishLexicon_.isPrefix(english_ + "'");
-  if (letter || apostrophe) {
+  if (letter || apostrophe || digit) {
     english_ += static_cast<char>(sym);
     if (!englishLexicon_.isPrefix(english_)) replayEnglish(entry, ic);
     else updateUI(ic);

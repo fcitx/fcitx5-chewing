@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "englishlexicon.h"
+#include "powerwords.h"
 #include "testdir.h"
 #include <fcitx-utils/log.h>
 #include <filesystem>
@@ -10,7 +11,7 @@ int main() {
       std::filesystem::path(TESTING_BINARY_DIR) / "lexicon-fixture";
   std::filesystem::create_directories(root / "mixed-chewing");
   std::ofstream(root / "mixed-chewing/english.txt")
-      << "# custom terms\nCodex\n-python\n-invalid\n123\n";
+      << "# custom terms\nCodex\n-python\n123\n";
   EnglishLexicon lexicon;
   lexicon.reload(root);
   FCITX_ASSERT(lexicon.isWord("CODEX"));
@@ -21,6 +22,22 @@ int main() {
   }
   FCITX_ASSERT(!lexicon.isWord("123"));
   FCITX_ASSERT(lexicon.isWord("API"));
+  std::istringstream power{std::string(powerEnglishWords)};
+  std::string powerTerm;
+  while (power >> powerTerm) {
+    FCITX_ASSERT(lexicon.isWord(powerTerm)) << powerTerm;
+    for (size_t n = 1; n <= powerTerm.size(); ++n) {
+      FCITX_ASSERT(lexicon.isPrefix(powerTerm.substr(0, n))) << powerTerm;
+    }
+  }
+  FCITX_ASSERT(lexicon.isWord("iccp"));
+  FCITX_ASSERT(lexicon.isWord("ICCP"));
+  for (const std::string word : {"python3", "abc123", "win11", "a1b2", "GPT4o"}) {
+    FCITX_ASSERT(lexicon.isWord(word)) << word;
+    FCITX_ASSERT(lexicon.isPrefix(word)) << word;
+  }
+  FCITX_ASSERT(!lexicon.isWord("123abc"));
+  FCITX_ASSERT(!lexicon.isWord("abc-123"));
   FCITX_ASSERT(lexicon.isWord("is"));
   for (const std::string word : {"tea's", "Tea's", "it's", "don't", "I'm"}) {
     FCITX_ASSERT(lexicon.isWord(word)) << word;
@@ -81,6 +98,15 @@ int main() {
   FCITX_ASSERT(!lexicon.isWord("'bad"));
   FCITX_ASSERT(!lexicon.isWord("bad'"));
   FCITX_ASSERT(!lexicon.isWord("bad''word"));
+  std::ofstream(root / "mixed-chewing/english.txt") << "mycustomvar123\n-abc123\n";
+  lexicon.reload(root);
+  FCITX_ASSERT(lexicon.isWord("mycustomvar123"));
+  FCITX_ASSERT(lexicon.isPrefix("mycustomvar"));
+  FCITX_ASSERT(!lexicon.isWord("abc123"));
+  FCITX_ASSERT(!lexicon.isPrefix("abc123"));
+  std::ofstream(root / "mixed-chewing/english.txt") << "-iccp\n";
+  lexicon.reload(root);
+  FCITX_ASSERT(!lexicon.isWord("ICCP"));
   // Removing the file restores built-ins and discards custom additions.
   std::filesystem::remove(root / "mixed-chewing/english.txt");
   lexicon.reload(root);

@@ -16,6 +16,7 @@ using namespace fcitx;
 int main() {
   EnglishContext context;
   FCITX_ASSERT(!context.preferEnglish("to"));
+  FCITX_ASSERT(context.preferEnglish("a1"));
   FCITX_ASSERT(context.preferEnglish("I"));
   context.english("want"); FCITX_ASSERT(context.preferEnglish("to"));
   context.english("to"); FCITX_ASSERT(context.preferEnglish("go"));
@@ -51,6 +52,11 @@ int main() {
     type("eng");key("Control+c");
     FCITX_ASSERT(ic->inputPanel().preedit().toString()=="eng");
     key("Escape");
+    reset(); type("iccp"); expect("iccp "); key("space");
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    reset(); type("a1"); expect("a1 "); key("space");
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    reset();
     // Neutral short word: two interpretations, Chinese first, explicit English.
     type("to"); key("space");
     FCITX_ASSERT(ic->inputPanel().candidateList());

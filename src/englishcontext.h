@@ -14,6 +14,7 @@ public:
     const bool capital = !word.empty() && word.front() >= 'A' && word.front() <= 'Z';
     for (auto &c : word) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
     int score = word.size() >= 3 ? 2 : 0;
+    if (std::any_of(word.begin(), word.end(), [](char c) { return c >= '0' && c <= '9'; })) score += 2;
     if (capital) score += 2;
     if (word == "is") score += 2; // Explicit user preference / regression.
     if (word.find('\'') != std::string::npos) score += 2;

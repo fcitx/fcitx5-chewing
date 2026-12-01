@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "testdir.h"
 #include "dailywords.h"
+#include "powerwords.h"
 #include <sstream>
 #include <iostream>
 #include <vector>
@@ -80,6 +81,42 @@ int main() {
       FCITX_ASSERT(key("space"));
       FCITX_ASSERT(ic->inputPanel().preedit().empty());
     }
+    // Domain terminology must survive actual keys, case changes and spaces.
+    std::istringstream power{std::string(powerEnglishWords)};
+    std::string term;
+    size_t powerTerms = 0;
+    while (power >> term) {
+      for (int variant = 0; variant < 2; ++variant) {
+        auto input = term;
+        if (variant) for (auto &c : input) if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+        type(input);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == input) << input;
+        expect(input + " "); key("space");
+        FCITX_ASSERT(ic->inputPanel().preedit().empty());
+      }
+      ++powerTerms;
+    }
+    FCITX_ASSERT(powerTerms >= 1000);
+    std::cout << "Power terms: " << powerTerms << "; lowercase/uppercase variants: " << powerTerms * 2 << std::endl;
+    type("ICCP"); expect("ICCP/"); key("slash");
+    type("TASE"); expect("TASE."); key("period");
+    expect("2"); type("2"); expect(" "); key("space");
+    // Alphanumeric identifiers stay one editable preedit until committed.
+    for (const auto word : {"python3", "Python312", "win11", "abc123", "B2B", "a1b2", "GPT4o", "node20"}) {
+      type(word);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == word) << word;
+      expect(std::string(word) + " "); key("space");
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    }
+    type("python312"); key("BackSpace"); key("BackSpace"); key("BackSpace");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "python");
+    type("3"); expect("python3"); key("Return");
+    type("abc123"); key("Escape");
+    FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    type("python3"); expect("python3,"); key("comma");
+    type("fa"); key("space");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
+    expect("非"); key("Return");
     // Regression: short English must be committed, not disappear on space.
     for (const auto word : {"is", "Is", "IS"}) {
       type(word);
@@ -203,7 +240,7 @@ int main() {
              std::pair{"de", "低"}, std::pair{"ba", "背"}, std::pair{"go", "勾"}}) {
       type(keys);
       // Newly supported short English forms remain explicitly selectable as Hsu.
-      if (std::string(keys) == "de" || std::string(keys) == "go") key("Tab");
+      key("Tab");
       key("space");
       auto text = ic->inputPanel().preedit().toString();
       FCITX_ASSERT(text == expected);
