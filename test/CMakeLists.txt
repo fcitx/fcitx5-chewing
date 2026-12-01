@@ -30,3 +30,7 @@ target_include_directories(testcontext PRIVATE ../src ${CMAKE_CURRENT_BINARY_DIR
 target_link_libraries(testcontext Fcitx5::Core Fcitx5::Module::TestFrontend)
 add_dependencies(testcontext mixedchewing)
 add_test(NAME contextual-language-choice COMMAND testcontext)
+
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+add_test(NAME standard-dictionary-snapshot
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/update_standard_dictionary.py --check)

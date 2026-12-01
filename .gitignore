@@ -3,3 +3,6 @@
 TEST-RESULTS.txt
 *.tar.gz
 *.gitbundle
+
+__pycache__/
+*.pyc

@@ -1,0 +1,9 @@
+// Source and license: data/standard-dictionary/manifest.json and Copyright
+#pragma once
+#include <string_view>
+namespace fcitx {
+inline constexpr char standardEnglishData[] = R"STANDARDWORDS(
+@STANDARD_ENGLISH_WORDS@)STANDARDWORDS";
+inline constexpr std::string_view standardEnglishWords{
+    standardEnglishData, sizeof(standardEnglishData) - 1};
+}

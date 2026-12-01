@@ -26,6 +26,18 @@ int main() {
   lexicon.reload();
   FCITX_ASSERT(lexicon.isWord("english"));
   FCITX_ASSERT(!lexicon.isWord("pathsentinel"));
+  const auto userFile = fcitx / "mixed-chewing/english.txt";
+  std::ofstream(userFile) << "sentinela\n";
+  lexicon.reload();
+  const auto savedTime = std::filesystem::last_write_time(userFile);
+  std::ofstream(userFile) << "sentinelb\n";
+  std::filesystem::last_write_time(userFile, savedTime);
+  lexicon.reload();
+  FCITX_ASSERT(!lexicon.isWord("sentinela"));
+  FCITX_ASSERT(lexicon.isWord("sentinelb"));
+  // The unchanged-file cache must retain additions on repeated activation.
+  lexicon.reload();
+  FCITX_ASSERT(lexicon.isWord("sentinelb"));
   const auto override = root / "custom-fcitx";
   std::filesystem::create_directories(override / "mixed-chewing");
   std::ofstream(override / "mixed-chewing/english.txt") << "overridesentinel\n-english\n";

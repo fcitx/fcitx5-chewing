@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(fcitx5-mixed-chewing VERSION 0.2.2 LANGUAGES CXX)
+project(fcitx5-mixed-chewing VERSION 0.2.3 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Fcitx5Core 5.1.13 REQUIRED)
@@ -20,7 +20,15 @@ file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/data/power-english.txt" POWER_ENGLISH_
 string(JOIN "\n" POWER_ENGLISH_WORDS ${POWER_ENGLISH_LINES})
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/power-english.txt")
 configure_file(src/powerwords.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/powerwords.h" @ONLY)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/data/standard-english.txt" STANDARD_ENGLISH_LINES REGEX "^[a-z][a-z']*$")
+string(JOIN "\n" STANDARD_ENGLISH_WORDS ${STANDARD_ENGLISH_LINES})
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/standard-english.txt")
+configure_file(src/standardwords.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/standardwords.h" @ONLY)
 include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
+install(FILES data/standard-dictionary/Copyright
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/fcitx5-mixed-chewing" RENAME SCOWL-Copyright.txt)
+install(FILES LICENSES/LGPL-2.1-or-later.txt
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/fcitx5-mixed-chewing")
 add_subdirectory(src)
 include(CTest)
 if(BUILD_TESTING)

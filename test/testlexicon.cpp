@@ -12,6 +12,15 @@ int main() {
   std::filesystem::create_directories(root / "mixed-chewing");
   std::ofstream(root / "mixed-chewing/english.txt")
       << "# custom terms\nCodex\n-python\n123\n";
+  EnglishLexicon standardLexicon;
+  standardLexicon.reload(std::filesystem::path{});
+  std::istringstream standard{std::string(standardEnglishWords)};
+  std::string standardWord;
+  while (standard >> standardWord) {
+    FCITX_ASSERT(standardLexicon.isWord(standardWord)) << standardWord;
+    for (size_t n = 1; n <= standardWord.size(); ++n)
+      FCITX_ASSERT(standardLexicon.isPrefix(standardWord.substr(0, n))) << standardWord;
+  }
   EnglishLexicon lexicon;
   lexicon.reload(root);
   FCITX_ASSERT(lexicon.isWord("CODEX"));

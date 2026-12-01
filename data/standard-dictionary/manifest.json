@@ -1,0 +1,27 @@
+{
+  "project": "SCOWL / English Speller Database",
+  "release": "rel-2026.02.25",
+  "repository": "https://github.com/en-wl/wordlist",
+  "revision": "7e99edab8e32f9f9ea2b15f249ca8d4d67237410",
+  "export_command": [
+    "./scowl",
+    "word-list",
+    "--db",
+    "scowl.db",
+    "60",
+    "A",
+    "1"
+  ],
+  "locale": "en_US",
+  "size": 60,
+  "variant_level": 1,
+  "export_sha256": "7f8d65241786316947327dcd6d7c462364b66f0307650188faf412f381c4aad8",
+  "export_lines": 109905,
+  "normalization": "ASCII letters and internal apostrophes; max 64; lowercase; deduplicate; no deaccenting",
+  "accepted_unique": 107648,
+  "rejected": {
+    "non_ascii": 259
+  },
+  "output_sha256": "e5f557eb5696d9de8e106d964f232ee00cb2e658b742c8f879bcd4c28b8814dd",
+  "copyright_sha256": "090575a131b4260926c7a6b30a90aca0f5db5fbb5c46778e0c5855227bf6ebc3"
+}

@@ -2,6 +2,7 @@
 #include "testdir.h"
 #include "dailywords.h"
 #include "powerwords.h"
+#include "standardwords.h"
 #include <sstream>
 #include <iostream>
 #include <vector>
@@ -81,6 +82,18 @@ int main() {
       FCITX_ASSERT(key("space"));
       FCITX_ASSERT(ic->inputPanel().preedit().empty());
     }
+    std::istringstream standard{std::string(standardEnglishWords)};
+    std::string standardWord;
+    size_t standardCount = 0;
+    while (standard >> standardWord) {
+      type(standardWord);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == standardWord) << standardWord;
+      expect(standardWord + " "); key("space");
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+      ++standardCount;
+    }
+    FCITX_ASSERT(standardCount == 107648);
+    std::cout << "Standard dictionary forms: " << standardCount << std::endl;
     // Domain terminology must survive actual keys, case changes and spaces.
     std::istringstream power{std::string(powerEnglishWords)};
     std::string term;
@@ -114,7 +127,7 @@ int main() {
     type("abc123"); key("Escape");
     FCITX_ASSERT(ic->inputPanel().preedit().empty());
     type("python3"); expect("python3,"); key("comma");
-    type("fa"); key("space");
+    type("fa"); key("Tab"); key("space");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
     expect("非"); key("Return");
     // Regression: short English must be committed, not disappear on space.
@@ -215,7 +228,7 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "words");
     expect("words "); key("space");
     // Cancelling English must retain preceding Chinese.
-    type("fa"); key("space"); type("english"); key("Escape");
+    type("fa"); key("Tab"); key("space"); type("english"); key("Escape");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
     expect("非"); key("Return");
 
@@ -269,6 +282,7 @@ int main() {
     config.setValueByPath("SwitchInputMethodBehavior", "Clear");
     engine->setConfig(config);
     type("fa");
+    key("Tab");
     key("space");
     const auto chinese = ic->inputPanel().preedit().toString();
     FCITX_ASSERT(!chinese.empty() && chinese != "fa");
@@ -277,6 +291,7 @@ int main() {
     expect("Python ");
     key("space");
     type("fa");
+    key("Tab");
     key("space");
     const auto nextChinese = ic->inputPanel().preedit().toString();
     FCITX_ASSERT(!nextChinese.empty());

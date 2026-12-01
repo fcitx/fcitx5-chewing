@@ -2,7 +2,29 @@
 
 以 Fcitx 5 新酷音為基礎的獨立輸入法。保留許氏鍵位，根據本次輸入的英文前文決定短字的處理方式，減少中英切換。
 
-目前開發版本：**v0.2.2，實驗版**。需安裝模組並重啟 Fcitx 5；已發布的 v0.1.0 不會因更新原始碼或詞表而自動取得新功能。
+目前開發版本：**v0.2.3，實驗版**。需安裝模組並重啟 Fcitx 5；已發布的 v0.1.0 不會因更新原始碼或詞表而自動取得新功能。
+
+## 快速開始
+
+適用 Linux／Fcitx 5，開發與人工試打環境為 Wayland。這是獨立的混合酷音輸入法，可與原版新酷音並存。
+
+```bash
+git clone --branch mixed-chewing https://github.com/shung1209/fcitx5-mixed-chewing.git
+cd fcitx5-mixed-chewing
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build -j2
+ctest --test-dir build --output-on-failure
+sudo cmake --install build
+fcitx5 -rd
+```
+
+先依下方「建置與測試」安裝開發依賴；重新啟動前完成正在組字的內容。接著在 Fcitx 5 設定加入「混合酷音（許氏）」，試打 `English` 後按空白，應送出 `English `。中英撞鍵時可用 Tab 指定許氏中文。
+
+## v0.2.3 更新
+
+加入 SCOWL 標準英文拼字基底，並保留日常、故事、電力與個人擴充詞。固定來源版本、授權與 SHA-256，提供可重現匯入及離線驗證工具。個人詞表未變時不重建大型詞庫，避免反覆切換輸入法時重新建立十萬詞集合。
+
+本版 GCC Release 的七組測試全部通過；107,648 個標準詞形逐詞檢查辨識、所有前綴與空白送出。這是自動測試介面的結果，實際應用程式與中英歧義仍需試打確認。詳細變更見 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 操作
 
@@ -24,12 +46,13 @@
 
 這是有限詞庫與啟發式評分，仍會有中英歧義；低信心時讓使用者選擇。沒有保證任意英文、人名、網址或陌生識別字前綴都能自動辨識。
 
-## 詞庫與故事驗證
+## 詞庫與驗證
 
+- 標準拼字基底：SCOWL 2026.02.25，美式 size 60／variant level 1，共 107,648 個 ASCII 詞形。[來源、授權與驗證](data/standard-dictionary/README.md)。
 - 人工整理的日常詞庫：2,398 詞。
 - 電力領域詞庫：1,173 個輸入詞形，涵蓋電網監控、ICCP／SCADA、IEC 協定、保護控制、設備、儲能與規劃分析。見 [data/power-english.txt](data/power-english.txt) 及 [參考來源](data/POWER-SOURCES.md)。
 - 電力詞逐詞測試小寫／全大寫送出；短縮寫與單位仍沿用上下文判斷。
-- 故事詞庫：8,653 個不重複小寫詞形，涵蓋短字、人名及詞內撇號；兩份詞庫有重疊，不能直接相加。
+- 故事詞庫：8,653 個不重複小寫詞形，涵蓋短字、人名及詞內撇號；各層詞庫有重疊，不能直接相加。
 - 語料為 *Alice's Adventures in Wonderland* 與 *The Wisdom of Father Brown*，來源與原附聲明見 [test/corpora/SOURCES.md](test/corpora/SOURCES.md)。
 - 回歸測試逐字輸入故事全文並比對完整送出字串，只將換行／連續空白統一為空白，其餘大小寫、ASCII 引號、數字與標點保留。
 - 故事同時用於建立詞庫與測試，通過結果代表已知語料的輸入完整性，不能視為未見文章的泛化保證。
@@ -40,6 +63,16 @@
 python tools/build_story_vocabulary.py
 ```
 
+離線驗證標準詞庫（不下載或更新資料）：
+
+```bash
+python tools/update_standard_dictionary.py --check
+```
+
+重新匯入固定版本及升級來源的步驟見 [標準詞庫 README](data/standard-dictionary/README.md#離線檢查與更新)。
+
+詞典未收錄的既有故事、英式與電力詞會保留為擴充詞，不自動刪除。較大詞庫也可能增加中英撞鍵，中文可用 Tab 明確交回許氏處理。標準詞庫更新需要安裝新版模組，不能只重載個人詞表。
+
 ## 與原版並存
 
 Addon ID：`mixedchewing`；輸入法 ID：`mixed-chewing`。模組、設定與中文個人詞庫獨立，安裝檔名不與原版新酷音重疊。
@@ -48,7 +81,7 @@ Git 歷史保留自 [fcitx/fcitx5-chewing](https://github.com/fcitx/fcitx5-chewi
 
 ## 建置與測試
 
-需要 C++20、CMake、pkg-config、Fcitx5 Core/Config 開發檔（Core >= 5.1.13）、libchewing >= 0.13.1。測試另需 Fcitx5 TestFrontend。
+需要 C++20、CMake、pkg-config、Fcitx5 Core/Config 開發檔（Core >= 5.1.13）、libchewing >= 0.13.1。測試另需 Fcitx5 TestFrontend 與 Python 3。
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -110,4 +143,4 @@ v0.1.0 實際讀取 `~/.config/mixed-chewing/english.txt`，新版已修正為�
 
 問題回報請提供想輸入的內容、實際結果、逐鍵順序、版本與應用程式；避免提供密碼或私人內容。
 
-程式碼與新增測試為 LGPL-2.1-or-later；沿用的 `test/testchewing.cpp` 為 GPL-2.0-or-later。見 [AUTHORS](AUTHORS) 與 [LICENSES](LICENSES)。故事文字另依來源說明，保留原附聲明，不併入程式碼授權。
+程式碼與新增測試為 LGPL-2.1-or-later；沿用的 `test/testchewing.cpp` 為 GPL-2.0-or-later。見 [AUTHORS](AUTHORS) 與 [LICENSES](LICENSES)。SCOWL 詞庫依 [原附授權](data/standard-dictionary/Copyright)，安裝時一併放入 `/usr/share/licenses/fcitx5-mixed-chewing/`（使用 `/usr` 前綴時）。故事文字另依來源說明，保留原附聲明，不併入程式碼授權。

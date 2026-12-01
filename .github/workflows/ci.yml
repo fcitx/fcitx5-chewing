@@ -11,7 +11,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install build dependencies
-        run: pacman -Syu --noconfirm base-devel cmake git fcitx5 libchewing
+        run: pacman -Syu --noconfirm base-devel cmake git python fcitx5 libchewing
       - uses: actions/checkout@v4
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr

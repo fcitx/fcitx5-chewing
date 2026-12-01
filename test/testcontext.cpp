@@ -84,7 +84,7 @@ int main() {
     expect("勾");key("Return");
     // Chinese evidence clears the preceding English preference.
     type("Python");expect("Python ");key("space");
-    type("fa");key("space");
+    type("fa");key("Tab");key("space");
     FCITX_ASSERT(ic->inputPanel().preedit().toString()=="非");
     expect("非");key("Return");
     type("to");key("space");
