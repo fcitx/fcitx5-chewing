@@ -49,4 +49,22 @@ int main() {
     FCITX_ASSERT(lexicon.isPrefix(prefix));
   }
   FCITX_ASSERT(!lexicon.isPrefix("zzzz"));
+  const std::string maxWord(64, 'a'), tooLong(65, 'a');
+  std::ofstream(root / "mixed-chewing/english.txt")
+      << "  \n# comment\r\nenglish\r\n-English\r\nEnglish\r\n"
+      << "-desktop\n\ninvalid-word\ncafé\n"
+      << maxWord << "\n" << tooLong << "\n";
+  lexicon.reload(root);
+  FCITX_ASSERT(lexicon.isWord("english"));
+  FCITX_ASSERT(!lexicon.isWord("desktop"));
+  FCITX_ASSERT(lexicon.isWord(maxWord));
+  FCITX_ASSERT(!lexicon.isWord(tooLong));
+  FCITX_ASSERT(!lexicon.isPrefix(tooLong));
+  FCITX_ASSERT(!lexicon.isWord("invalid-word"));
+  FCITX_ASSERT(!lexicon.isWord("café"));
+  // Removing the file restores built-ins and discards custom additions.
+  std::filesystem::remove(root / "mixed-chewing/english.txt");
+  lexicon.reload(root);
+  FCITX_ASSERT(lexicon.isWord("desktop"));
+  FCITX_ASSERT(!lexicon.isWord(maxWord));
 }

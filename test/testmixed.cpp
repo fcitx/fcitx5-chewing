@@ -2,6 +2,8 @@
 #include "testdir.h"
 #include "dailywords.h"
 #include <sstream>
+#include <iostream>
+#include <vector>
 #include <utility>
 #include <fcitx-utils/log.h>
 #include "testfrontend_public.h"
@@ -37,6 +39,12 @@ int main() {
   char *argv[] = {a, b, c};
   Instance instance(3, argv);
   instance.addonManager().registerDefaultLoader(nullptr);
+  std::vector<std::string> actualCommits, expectedCommits;
+  auto commitWatcher = instance.watchEvent(
+      EventType::InputContextCommitString, EventWatcherPhase::PreInputMethod,
+      [&](Event &event) {
+        actualCommits.push_back(static_cast<CommitStringEvent &>(event).text());
+      });
   instance.eventDispatcher().schedule([&]() {
     auto *engine = instance.addonManager().addon("mixedchewing", true);
     FCITX_ASSERT(engine);
@@ -59,6 +67,7 @@ int main() {
       }
     };
     auto expect = [&](const std::string &s) {
+      expectedCommits.push_back(s);
       frontend->call<ITestFrontend::pushCommitExpectation>(s);
     };
     FCITX_ASSERT(key("Control+space"));
@@ -85,6 +94,63 @@ int main() {
       ++testedWords;
     }
     FCITX_ASSERT(testedWords >= 2000);
+    // Case variants and reverse editing traverse every prefix boundary.
+    std::istringstream variants{std::string(dailyEnglishWords)};
+    std::string base;
+    size_t caseChecks = 0;
+    while (variants >> base) {
+      for (int variant = 0; variant < 3; ++variant) {
+        auto word = base;
+        for (size_t i = 0; i < word.size(); ++i) {
+          if (variant == 0 || (variant == 1 && i == 0) ||
+              (variant == 2 && i % 2 == 0)) {
+            word[i] -= 'a' - 'A';
+          }
+        }
+        type(word);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == word) << word;
+        expect(word); // Enter must not add an extra space.
+        key("Return");
+        FCITX_ASSERT(ic->inputPanel().preedit().empty());
+        ++caseChecks;
+      }
+      type(base);
+      for (size_t remaining = base.size(); remaining > 0; --remaining) {
+        key("BackSpace");
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() ==
+                     base.substr(0, remaining - 1));
+      }
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    }
+    std::cout << "Daily words: " << testedWords << "; case variants: "
+              << caseChecks << "; complete backspace traversals: "
+              << testedWords << std::endl;
+    // Real keyboards emit separate modifier events between letters.
+    type("e");
+    key("Shift_L");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "e");
+    FCITX_ASSERT(frontend->call<ITestFrontend::sendKeyEvent>(
+        uuid, Key(FcitxKey_N, KeyState::Shift), false));
+    frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key(FcitxKey_Shift_L), true);
+    type("glish");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "eNglish");
+    expect("eNglish ");
+    key("space");
+    // Releasing letter keys must not append text a second time.
+    for (char c : std::string("english")) {
+      frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key(static_cast<KeySym>(c)), false);
+      frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key(static_cast<KeySym>(c)), true);
+    }
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "english");
+    expect("english "); key("space");
+    type("word"); key("BackSpace"); type("ds");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "words");
+    expect("words "); key("space");
+    // Cancelling English must retain preceding Chinese.
+    type("fa"); key("space"); type("english"); key("Escape");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
+    expect("非"); key("Return");
+
     for (auto phrase : {"hello world", "good morning", "thank you",
                         "please help", "english input works",
                         "open desktop settings", "check these words",
@@ -169,6 +235,32 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "activationsentinel");
     expect("activationsentinel ");
     key("space");
+    // Physical Caps Lock state must preserve uppercase letters.
+    for (char c : std::string("ENGLISH")) {
+      frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key(static_cast<KeySym>(c), KeyState::CapsLock), false);
+    }
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "ENGLISH");
+    expect("ENGLISH "); key("space");
+    // Exercise the supported 64-letter custom-word boundary end to end.
+    std::string maxWord(64, 'a');
+    std::ofstream(userConfig / "english.txt") << maxWord << "\n";
+    engine->reloadConfig();
+    type(maxWord);
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == maxWord);
+    expect(maxWord + " "); key("space");
+    for (auto policy : {"Clear", "Commit default selection", "Commit current preedit"}) {
+      RawConfig switchConfig;
+      switchConfig.setValueByPath("SwitchInputMethodBehavior", policy);
+      engine->setConfig(switchConfig);
+      type("eng");
+      if (std::string(policy) != "Clear") { expect("eng"); }
+      key("Control+space");
+      key("Control+space");
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    }
+    FCITX_ASSERT(actualCommits == expectedCommits)
+        << "Expected " << expectedCommits.size() << " commits, observed " << actualCommits.size();
+    std::cout << "Verified ordered commits: " << actualCommits.size() << std::endl;
     instance.exit();
   });
   instance.exec();
