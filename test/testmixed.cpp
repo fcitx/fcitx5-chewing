@@ -14,6 +14,7 @@
 #include <fcitx/inputpanel.h>
 #include <fcitx/instance.h>
 #include <filesystem>
+#include <fstream>
 using namespace fcitx;
 int main() {
   Log::setLogRule("default=1");
@@ -25,6 +26,11 @@ int main() {
          TESTING_BINARY_DIR "/isolated-testmixed.cpp/data", 1);
   setenv("FCITX_CONFIG_HOME",
          TESTING_BINARY_DIR "/isolated-testmixed.cpp/config", 1);
+
+  const auto userConfig = std::filesystem::path(TESTING_BINARY_DIR) /
+      "isolated-testmixed.cpp/config/mixed-chewing";
+  std::filesystem::create_directories(userConfig);
+  std::ofstream(userConfig / "english.txt") << "pathsentinel\n";
 
   char a[] = "testmixed", b[] = "--disable=all",
        c[] = "--enable=testim,testfrontend,mixedchewing";
@@ -58,7 +64,7 @@ int main() {
     FCITX_ASSERT(key("Control+space"));
     FCITX_ASSERT(instance.inputMethod(ic) == "mixed-chewing");
     for (auto word : {"Python", "API", "Linux", "python", "git", "desktop", "Desktop",
-                      "word", "words", "Words", "english", "English", "ENGLISH"}) {
+                      "word", "words", "Words", "english", "English", "ENGLISH", "pathsentinel"}) {
       type(word);
       FCITX_ASSERT(ic->inputPanel().preedit().toString() == word);
       expect(std::string(word) + " ");
@@ -156,6 +162,13 @@ int main() {
     type("Linux");
     expect("Linux");
     key("Control+space");
+    // A user dictionary edit must be picked up when activating again.
+    std::ofstream(userConfig / "english.txt") << "activationsentinel\n";
+    key("Control+space");
+    type("activationsentinel");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "activationsentinel");
+    expect("activationsentinel ");
+    key("space");
     instance.exit();
   });
   instance.exec();

@@ -37,7 +37,7 @@
 獨立資料位置（未自訂 Fcitx/XDG 路徑時）
   設定：~/.config/fcitx5/conf/mixed-chewing.conf
   英文詞表：~/.config/fcitx5/mixed-chewing/english.txt
-  中文個人詞庫：~/.local/share/fcitx5/mixed-chewing/chewing.sqlite3
+  中文個人詞庫：~/.local/share/mixed-chewing/chewing.sqlite3
   libchewing 可能在相同獨立資料夾建立其他輔助檔案。
 
 自訂英文詞表
@@ -46,7 +46,8 @@
   Kubernetes
   -git
 # 開頭為註解；-git 表示停用內建 git。詞長上限 64 個字母。
-修改後重新啟動 Fcitx 5 或重新載入設定。
+修改後切換輸入法再切回，或呼叫 ReloadAddonConfig 重新載入 mixedchewing 模組。
+v0.1.0 實際讀取 ~/.config/mixed-chewing/english.txt；本開發版已修正預設目錄。
 
 目前限制
 - 只認內建／自訂詞表，不涵蓋任意英文、網址或含數字的識別字。

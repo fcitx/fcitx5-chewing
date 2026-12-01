@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 #include <algorithm>
+#include <cstdlib>
 #include "dailywords.h"
 #include <fcitx-utils/standardpaths.h>
 #include <fstream>
@@ -12,9 +13,17 @@
 namespace fcitx {
 class EnglishLexicon {
 public:
-  void
-  reload(const std::filesystem::path &root =
-             StandardPaths::global().userDirectory(StandardPathsType::Config)) {
+  static std::filesystem::path configRoot() {
+    if (const char *value = std::getenv("FCITX_CONFIG_HOME"); value && *value) {
+      const std::filesystem::path root(value);
+      if (root.is_absolute()) {
+        return root;
+      }
+    }
+    const auto &root = StandardPaths::global().userDirectory(StandardPathsType::Config);
+    return root.empty() ? std::filesystem::path{} : root / "fcitx5";
+  }
+  void reload(const std::filesystem::path &root = configRoot()) {
     words_.clear();
     // Exclude short words by default to limit Hsu collisions.
     // User additions and removals are applied after both built-in lists.

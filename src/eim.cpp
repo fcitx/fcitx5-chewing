@@ -376,6 +376,8 @@ void MixedChewingEngine::save() {}
 
 void MixedChewingEngine::activate(const InputMethodEntry & /*entry*/,
                                   InputContextEvent &event) {
+  // Switching back or refocusing also picks up user dictionary edits.
+  englishLexicon_.reload();
   // Request chttrans.
   // Fullwidth is not required for chewing.
   chttrans();

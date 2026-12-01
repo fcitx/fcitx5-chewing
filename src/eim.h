@@ -199,6 +199,7 @@ public:
   const Configuration *getConfig() const override { return &config_; }
   void setConfig(const RawConfig &config) override {
     config_.load(config, true);
+    englishLexicon_.reload();
     populateConfig();
     safeSaveAsIni(config_, "conf/mixed-chewing.conf");
   }

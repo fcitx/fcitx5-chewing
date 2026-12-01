@@ -72,14 +72,20 @@ Kubernetes
 -git
 ```
 
-比對時忽略大小寫，送出時保留輸入的大小寫。詞長上限為 64 個字母。修改後重新載入設定或重新啟動 Fcitx 5。
+比對時忽略大小寫，送出時保留輸入的大小寫。詞長上限為 64 個字母。修改後，開發版可切換到別的輸入法再切回；也可直接重新載入混合酷音模組：
+
+```bash
+busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 ReloadAddonConfig s mixedchewing
+```
+
+v0.1.0 的詞表實際位置為 `~/.config/mixed-chewing/english.txt`；本版已修正為上述 Fcitx 專用目錄。
 
 一般資料路徑：
 
 | 資料 | 路徑 |
 | --- | --- |
 | 輸入法設定 | `~/.config/fcitx5/conf/mixed-chewing.conf` |
-| 中文個人詞庫 | `~/.local/share/fcitx5/mixed-chewing/chewing.sqlite3` |
+| 中文個人詞庫 | `~/.local/share/mixed-chewing/chewing.sqlite3` |
 
 Fcitx/XDG 路徑設定會影響實際位置。`MIXED_CHEWING_DATA_HOME` 可覆寫本模組的資料根目錄，供隔離測試使用。
 
