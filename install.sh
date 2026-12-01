@@ -23,4 +23,4 @@ install -Dm644 "$project_dir/package/usr/share/fcitx5/inputmethod/mixed-chewing.
 for license_file in SCOWL-Copyright.txt LGPL-2.1-or-later.txt; do
     install -Dm644 "$project_dir/package/usr/share/licenses/fcitx5-mixed-chewing/$license_file" "$install_root/usr/share/licenses/fcitx5-mixed-chewing/$license_file"
 done
-echo '已安裝混合酷音模組與授權文件。重新啟動 Fcitx 5 後，在設定中新增「混合酷音（許氏）」。'
+echo '已安裝混合酷音模組與授權文件。重新啟動 Fcitx 5 後，在設定中新增「混合酷音」。'

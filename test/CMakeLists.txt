@@ -34,3 +34,9 @@ add_test(NAME contextual-language-choice COMMAND testcontext)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 add_test(NAME standard-dictionary-snapshot
     COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/update_standard_dictionary.py --check)
+
+add_executable(teststandard teststandard.cpp)
+target_include_directories(teststandard PRIVATE ../src ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(teststandard Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
+add_dependencies(teststandard mixedchewing)
+add_test(NAME standard-zhuyin-mixed-input COMMAND teststandard)

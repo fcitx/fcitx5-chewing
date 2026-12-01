@@ -44,6 +44,23 @@ namespace fcitx {
 
 namespace {
 
+// Conservative standard-Zhuyin shape: consonant, medial, final, in order.
+// A plausible Chinese syllable keeps its tone keys even if it is also English
+// (for example sup3). Capitals or Tab let the user state the intended language.
+bool standardZhuyinSyllable(std::string_view keys) {
+  if (keys.empty()) return false;
+  int previous = -1;
+  for (char c : keys) {
+    int category = -1;
+    if (std::string_view("1qaz2wsxedcrfv5tgbyhn").find(c) != std::string_view::npos) category = 0;
+    else if (std::string_view("ujm").find(c) != std::string_view::npos) category = 1;
+    else if (std::string_view("8ik,9ol.0p;/-").find(c) != std::string_view::npos) category = 2;
+    if (category <= previous) return false;
+    previous = category;
+  }
+  return true;
+}
+
 bool changesClientText(const Key &key) {
   if (!key.states().test(KeyState::Ctrl)) return false;
   auto sym = static_cast<unsigned int>(key.sym());
@@ -571,6 +588,16 @@ bool MixedChewingEngine::handleMixedKey(const InputMethodEntry &entry, KeyEvent 
   const auto key = event.key();
   const auto sym = key.sym();
   const bool letter = key.isSimple() && ((sym >= 'a' && sym <= 'z') || (sym >= 'A' && sym <= 'Z'));
+  // Tab also ends English context before a digit/punctuation-led Chinese syllable.
+  if (key.check(FcitxKey_Tab)) {
+    englishContext_.clear();
+    if (english_.empty() && punctuationPrefix_.empty() && !choosingLanguage_ &&
+        !chewing_bopomofo_Check(context_.get()) &&
+        !chewing_buffer_Check(context_.get()) && !ic->inputPanel().candidateList()) {
+      event.filterAndAccept();
+      return true;
+    }
+  }
   // Modifier-only events and application shortcuts do not decide language.
   if (key.isModifier()) return false;
   if (key.hasModifier() && !key.isSimple() && !key.check(FcitxKey_space, KeyState::Shift)) {
@@ -645,10 +672,19 @@ bool MixedChewingEngine::handleMixedKey(const InputMethodEntry &entry, KeyEvent 
       return false;
     }
   }
+  // Standard Zhuyin uses digits for both phonemes and tones. Only an
+  // established English word (or an explicit capital) may claim a digit.
+  // Plausible lowercase syllables such as su3 / ji3 / sup3 stay native.
+  const bool standardLayout = *config_.Layout == MixedChewingLayout::Default;
+  const bool capitalized = !english_.empty() && english_.front() >= 'A' && english_.front() <= 'Z';
+  const bool identifierStarted = english_.find_first_of("0123456789") != std::string::npos;
+  const bool standardIdentifier = standardLayout && !english_.empty() &&
+      (identifierStarted || capitalized ||
+       (!standardZhuyinSyllable(english_) && englishLexicon_.isWord(english_)));
   // A digit can extend an English preedit, never an active native candidate list.
   const bool hsuLayout = *config_.Layout == MixedChewingLayout::Hsu ||
       *config_.Layout == MixedChewingLayout::DvorakHsu;
-  const bool digit = hsuLayout && !english_.empty() && key.isSimple() && sym >= '0' && sym <= '9';
+  const bool digit = (hsuLayout || standardIdentifier) && !english_.empty() && key.isSimple() && sym >= '0' && sym <= '9';
   const bool apostrophe = !english_.empty() && key.check(FcitxKey_apostrophe) &&
       englishLexicon_.isPrefix(english_ + "'");
   if (letter || apostrophe || digit) {
@@ -676,6 +712,13 @@ bool MixedChewingEngine::handleMixedKey(const InputMethodEntry &entry, KeyEvent 
     if (commitEnglish(ic, "'")) {
       return handleMixedKey(entry, event);
     }
+  }
+  if (standardLayout && !english_.empty() &&
+      !capitalized && !englishContext_.active() && key.isSimple() &&
+      standardZhuyinSyllable(english_ + static_cast<char>(sym)) &&
+      (sym == ',' || sym == '.' || sym == ';' || sym == '/' || sym == '-')) {
+    replayEnglish(entry, ic);
+    return false;
   }
   const bool punctuation = key.isSimple() && sym >= 0x21 && sym <= 0x7e &&
       !((sym >= 'a' && sym <= 'z') || (sym >= 'A' && sym <= 'Z') || (sym >= '0' && sym <= '9'));
@@ -914,7 +957,7 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
     auto candidates = std::make_unique<CommonCandidateList>();
     candidates->setSelectionKey({Key(FcitxKey_1), Key(FcitxKey_2)});
     candidates->setPageSize(2);
-    candidates->append<LanguageCandidateWord>(this, false, "中文（許氏注音）：" + english_);
+    candidates->append<LanguageCandidateWord>(this, false, "中文（目前鍵位）：" + english_);
     candidates->append<LanguageCandidateWord>(this, true, "English: " + english_);
     candidates->setCursorIndex(languageCursor_);
     ic->inputPanel().setCandidateList(std::move(candidates));
