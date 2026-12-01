@@ -5,6 +5,7 @@
  *
  */
 #include "testdir.h"
+#include <filesystem>
 #include "testfrontend_public.h"
 #include <fcitx-config/rawconfig.h>
 #include <fcitx-utils/eventdispatcher.h>
@@ -25,14 +26,17 @@ using namespace fcitx;
 
 void testBasic(Instance *instance) {
     instance->eventDispatcher().schedule([instance]() {
-        auto *chewing = instance->addonManager().addon("chewing", true);
+        auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
+        RawConfig initial;
+        initial.setValueByPath("Layout", "Default Keyboard");
+        chewing->setConfig(initial);
         auto defaultGroup = instance->inputMethodManager().currentGroup();
         defaultGroup.inputMethodList().clear();
         defaultGroup.inputMethodList().push_back(
             InputMethodGroupItem("keyboard-us"));
         defaultGroup.inputMethodList().push_back(
-            InputMethodGroupItem("chewing"));
+            InputMethodGroupItem("mixed-chewing"));
         defaultGroup.setDefaultInputMethod("");
         instance->inputMethodManager().setGroup(defaultGroup);
         auto *testfrontend = instance->addonManager().addon("testfrontend");
@@ -41,7 +45,7 @@ void testBasic(Instance *instance) {
         auto *ic = instance->inputContextManager().findByUUID(uuid);
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Control+space"), false));
-        FCITX_ASSERT(instance->inputMethod(ic) == "chewing");
+        FCITX_ASSERT(instance->inputMethod(ic) == "mixed-chewing");
 
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
@@ -136,7 +140,7 @@ void testBasic(Instance *instance) {
 
 void testBackspaceWithBuffer(Instance *instance) {
     instance->eventDispatcher().schedule([instance]() {
-        auto *chewing = instance->addonManager().addon("chewing", true);
+        auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
         RawConfig config;
         config.setValueByPath("Layout", "Default");
@@ -147,7 +151,7 @@ void testBackspaceWithBuffer(Instance *instance) {
         auto *ic = instance->inputContextManager().findByUUID(uuid);
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Control+space"), false));
-        FCITX_ASSERT(instance->inputMethod(ic) == "chewing");
+        FCITX_ASSERT(instance->inputMethod(ic) == "mixed-chewing");
 
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
@@ -166,7 +170,7 @@ void testBackspaceWithBuffer(Instance *instance) {
 
 void testBackspaceWhenBufferEmpty(Instance *instance) {
     instance->eventDispatcher().schedule([instance]() {
-        auto *chewing = instance->addonManager().addon("chewing", true);
+        auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
         RawConfig config;
         config.setValueByPath("Layout", "Default");
@@ -177,7 +181,7 @@ void testBackspaceWhenBufferEmpty(Instance *instance) {
         auto *ic = instance->inputContextManager().findByUUID(uuid);
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Control+space"), false));
-        FCITX_ASSERT(instance->inputMethod(ic) == "chewing");
+        FCITX_ASSERT(instance->inputMethod(ic) == "mixed-chewing");
 
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
@@ -204,7 +208,7 @@ void testBackspaceWhenBufferEmpty(Instance *instance) {
 
 void testBackspaceWithBopomofo(Instance *instance) {
     instance->eventDispatcher().schedule([instance]() {
-        auto *chewing = instance->addonManager().addon("chewing", true);
+        auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
         RawConfig config;
         config.setValueByPath("Layout", "Default");
@@ -215,7 +219,7 @@ void testBackspaceWithBopomofo(Instance *instance) {
         auto *ic = instance->inputContextManager().findByUUID(uuid);
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Control+space"), false));
-        FCITX_ASSERT(instance->inputMethod(ic) == "chewing");
+        FCITX_ASSERT(instance->inputMethod(ic) == "mixed-chewing");
 
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
@@ -244,7 +248,7 @@ void testBackspaceWithBopomofo(Instance *instance) {
 
 void testCommitPreedit(Instance *instance) {
     instance->eventDispatcher().schedule([instance]() {
-        auto *chewing = instance->addonManager().addon("chewing", true);
+        auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
         RawConfig config;
         config.setValueByPath("Layout", "Default Keyboard");
@@ -257,7 +261,7 @@ void testCommitPreedit(Instance *instance) {
         auto *ic = instance->inputContextManager().findByUUID(uuid);
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Control+space"), false));
-        FCITX_ASSERT(instance->inputMethod(ic) == "chewing");
+        FCITX_ASSERT(instance->inputMethod(ic) == "mixed-chewing");
 
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
@@ -283,12 +287,17 @@ void testCommitPreedit(Instance *instance) {
 }
 
 int main() {
+    std::filesystem::remove_all(TESTING_BINARY_DIR "/isolated-testchewing.cpp");
     setupTestingEnvironment(TESTING_BINARY_DIR, {TESTING_BINARY_DIR "/src"},
                             {TESTING_BINARY_DIR "/test"});
+
+    setenv("MIXED_CHEWING_DATA_HOME", TESTING_BINARY_DIR "/isolated-testchewing.cpp/data", 1);
+    setenv("FCITX_CONFIG_HOME", TESTING_BINARY_DIR "/isolated-testchewing.cpp/config", 1);
+
     // fcitx::Log::setLogRule("default=5,table=5,libime-table=5");
     char arg0[] = "testchewing";
     char arg1[] = "--disable=all";
-    char arg2[] = "--enable=testim,testfrontend,chewing";
+    char arg2[] = "--enable=testim,testfrontend,mixedchewing";
     char *argv[] = {arg0, arg1, arg2};
     fcitx::Log::setLogRule("default=5,chewing=5");
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);
