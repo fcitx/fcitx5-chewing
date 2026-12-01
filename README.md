@@ -1,36 +1,51 @@
 # 混合酷音（許氏）Mixed Chewing
 
-以 Fcitx 5 新酷音為基礎的實驗輸入法：保留許氏注音鍵位，在同一個中文模式輸入詞表內的英文單字，按空白送出「英文＋空格」。
+以 Fcitx 5 新酷音為基礎的獨立輸入法。保留許氏鍵位，根據本次輸入的英文前文決定短字的處理方式，減少中英切換。
 
-目前開發版本：**v0.1.1，實驗版**（已發布的 v0.1.0 維持原樣）。已通過自動測試，並收到初步試打回饋；實際 Wayland 應用程式的相容性仍待持續驗證。
-
-內建詞表已加入 **2,391 個人工整理的日常英文詞**，包括生活、工作、常見動詞變化與複數。這是有限詞表，並非完整英文辭典。逐詞按鍵測試、10 組日常片語及中文回退測試已加入測試流程。
-
-詞表原始檔為 [data/daily-english.txt](data/daily-english.txt)，建置時嵌入模組，執行時不需另外安裝資料檔。個人詞表的新增／停用規則仍優先套用。
+目前開發版本：**v0.2.0，實驗版**。需安裝模組並重啟 Fcitx 5；已發布的 v0.1.0 不會因更新原始碼或詞表而自動取得新功能。
 
 ## 操作
 
-| 按鍵／情境 | 行為 |
-| --- | --- |
-| 輸入 `Python`、`API`、`Linux` 後按空白 | 送出英文原文及一個 ASCII 空格 |
-| 英文單字後按 Enter | 送出英文，不加空格 |
-| 英文暫存期間按 Backspace | 刪除一個英文字母 |
-| 英文暫存期間按 Escape | 取消英文暫存 |
-| 英文暫存期間按 Tab | 把暫存按鍵交回許氏注音 |
-| 按鍵不再符合英文前綴 | 交回注音處理 |
+- 詞表內的明確英文，如 `Python`、`English`、`desktop`，按空白送出「原文＋空格」。
+- `I want to go`、`This is good`：前面的英文提高後續英文短字的權重，可繼續按空白送出。
+- 沒有英文前文時，`to`、`in` 等短字按空白會出現 **1 中文（許氏）、2 英文**；也可用方向鍵選擇後按 Enter，或直接點候選。
+- `is` 依使用者要求明確支援；大寫起首也是英文判斷線索。
+- **Tab** 將暫存按鍵交回許氏注音。中英選擇出現時，Tab 等同選中文。
+- 英文按 **Enter** 送出、不加空格；Backspace 刪除暫存字母，Escape 取消暫存。
+- 支援 `tea's` 等已知單字的所有格，以及 `it's`、`don't`、`I'm` 等縮約字。
+- 英文脈絡中的 ASCII 引號、括號、標點與數字會保留原樣。起始引號／括號會先暫存，待後面的單字確定方向。
 
-中文音節完成後可接著輸入英文；英文送出後可繼續打中文。
+## 上下文判斷
+
+採用本機規則評分，參考最近兩個已送出的英文詞、大小寫、詞形與少量常見片語規則。確認中文組字、移動游標、刪除已送出文字、貼上／剪下／復原、切換輸入法或應用程式時，會清除可能過期的英文線索。
+
+只使用本次輸入法工作階段內自行送出的詞，不讀取應用程式周圍文字，也不把輸入內容存為訓練紀錄。不會從其他輸入法或啟用前的文件內容推測前文。
+
+這是有限詞庫與啟發式評分，仍會有中英歧義；低信心時讓使用者選擇。沒有保證任意英文、人名、網址或識別字都能自動辨識。
+
+## 詞庫與故事驗證
+
+- 人工整理的日常詞庫：2,398 詞。
+- 故事詞庫：8,653 個不重複小寫詞形，涵蓋短字、人名及詞內撇號；兩份詞庫有重疊，不能直接相加。
+- 語料為 *Alice's Adventures in Wonderland* 與 *The Wisdom of Father Brown*，來源與原附聲明見 [test/corpora/SOURCES.md](test/corpora/SOURCES.md)。
+- 回歸測試逐字輸入故事全文並比對完整送出字串，只將換行／連續空白統一為空白，其餘大小寫、ASCII 引號、數字與標點保留。
+- 故事同時用於建立詞庫與測試，通過結果代表已知語料的輸入完整性，不能視為未見文章的泛化保證。
+
+重建詞庫：
+
+```bash
+python tools/build_story_vocabulary.py
+```
 
 ## 與原版並存
 
-- Addon ID：`mixedchewing`；輸入法 ID：`mixed-chewing`。
-- 設定、英文詞表與中文個人詞庫各自獨立。
-- 安裝檔名不與原版新酷音重疊，可從 Fcitx 5 清單切回原版。
-- Git 歷史保留自 [fcitx/fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 5.1.13，基準提交為 `60096e8ef49df21de6c155d7a0785a58fcccb955`。
+Addon ID：`mixedchewing`；輸入法 ID：`mixed-chewing`。模組、設定與中文個人詞庫獨立，安裝檔名不與原版新酷音重疊。
+
+Git 歷史保留自 [fcitx/fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 5.1.13，基準提交 `60096e8ef49df21de6c155d7a0785a58fcccb955`。
 
 ## 建置與測試
 
-需要 C++20、CMake、pkg-config、Fcitx5 Core/Config 開發檔（Core >= 5.1.13）及 libchewing >= 0.13.1。測試另需 Fcitx5 TestFrontend 模組。
+需要 C++20、CMake、pkg-config、Fcitx5 Core/Config 開發檔（Core >= 5.1.13）、libchewing >= 0.13.1。測試另需 Fcitx5 TestFrontend。
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -38,71 +53,57 @@ cmake --build build -j2
 ctest --test-dir build --output-on-failure
 ```
 
-缺少測試模組時可加入 `-DBUILD_TESTING=OFF`，但不會執行測試。
+測試涵蓋原版中文回歸、英文詞形／編輯／送出順序、詞表路徑與重載、中英候選與前文重設，以及故事全文比對。不提供測試模組時可設 `-DBUILD_TESTING=OFF`。
 
 ## 安裝與移除
 
-從原始碼建置後安裝：
+從原始碼建置後：
 
 ```bash
 sudo cmake --install build
+fcitx5 -rd
 ```
 
-如果使用附有 `package/` 的本機預編譯包，也可執行 `sudo bash install.sh`。Git 儲存庫不包含預編譯模組；不同電腦請重新建置。
+如果使用附有 `package/` 的預編譯包，改執行 `sudo bash install.sh` 再重新啟動。預編譯包只在目前 Linux x86_64、Fcitx 5.1.24、libchewing 0.13.1 環境驗證；其他環境請重新建置。
 
-在方便時重新啟動 Fcitx 5，進入設定新增「混合酷音（許氏）」；若找不到，取消「只顯示目前語言」。安裝不會自動切換輸入法或重新啟動程序。
+重新啟動會中斷目前的輸入法組字，請先完成手上的文字。在 Fcitx 設定新增／選回「混合酷音（許氏）」。原版新酷音可從清單切回。
 
-以 `/usr` 為安裝前綴時，先從輸入法清單移除混合酷音，再執行：
+以 `/usr` 為安裝前綴時，可先從清單移除混合酷音，再執行 `sudo bash uninstall.sh` 並重新啟動 Fcitx 5；個人資料保留。其他安裝前綴請依 `build/install_manifest.txt` 移除。
 
-```bash
-sudo bash uninstall.sh
-```
+## 個人詞表
 
-使用者設定與詞庫會保留。其他安裝前綴請依 `build/install_manifest.txt` 移除相應檔案。
+一般路徑為 `~/.config/fcitx5/mixed-chewing/english.txt`。若設定 `FCITX_CONFIG_HOME` 則以它作為 Fcitx 設定根目錄；否則使用 XDG 設定根目錄下的 `fcitx5`。
 
-## 自訂英文詞表
-
-一般路徑為 `~/.config/fcitx5/mixed-chewing/english.txt`，每行一個純英文字母單字：
+每行一詞，可有詞內 ASCII 撇號；最多 64 個字元。大小寫比對不敏感，送出時保留輸入的大小寫：
 
 ```text
-# 新增術語
+# 新增術語或人名
 Codex
 Kubernetes
-# 停用內建單字
+# 停用內建詞或派生所有格
 -git
+-tea's
 ```
 
-比對時忽略大小寫，送出時保留輸入的大小寫。詞長上限為 64 個字母。修改後，開發版可切換到別的輸入法再切回；也可直接重新載入混合酷音模組：
+編輯後切換輸入法再切回，或明確重新載入模組：
 
 ```bash
 busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 ReloadAddonConfig s mixedchewing
 ```
 
-v0.1.0 的詞表實際位置為 `~/.config/mixed-chewing/english.txt`；本版已修正為上述 Fcitx 專用目錄。
+v0.1.0 實際讀取 `~/.config/mixed-chewing/english.txt`，新版已修正為上述 Fcitx 專用路徑。
 
-一般資料路徑：
-
-| 資料 | 路徑 |
-| --- | --- |
-| 輸入法設定 | `~/.config/fcitx5/conf/mixed-chewing.conf` |
-| 中文個人詞庫 | `~/.local/share/mixed-chewing/chewing.sqlite3` |
-
-Fcitx/XDG 路徑設定會影響實際位置。`MIXED_CHEWING_DATA_HOME` 可覆寫本模組的資料根目錄，供隔離測試使用。
+一般設定檔為 `~/.config/fcitx5/conf/mixed-chewing.conf`，中文個人詞庫為 `~/.local/share/mixed-chewing/chewing.sqlite3`。Fcitx/XDG 路徑設定可改變實際位置；`MIXED_CHEWING_DATA_HOME` 可覆寫本模組的資料根目錄。
 
 ## 已知限制
 
-- 使用詞表判斷，尚無上下文 AI 或自動學習；任意英文、網址與含數字的識別字尚未支援。
-- `in`、`is` 等短字預設不收錄，避免攔截常見許氏按鍵，可自行加入。
-- 英文前綴會先顯示為英文字母，分歧後才交回注音；需要時按 Tab 消除歧義。
-- 英文需從已完成的中文音節之後開始，且未開啟選字、游標在中文緩衝末端。
-- 英文緊接標點目前會交回注音判斷；請先以空白或 Enter 送出英文。
+- 未收錄詞、新專有名詞、混合數字識別字、網址、Unicode 彎引號等不保證自動辨識。
+- 英文須從已完成的中文音節後開始，且未開啟原生選字、游標在中文緩衝末端。
+- 候選中的「中文」代表依許氏按鍵解讀，實際中文候選由 libchewing 接續產生。
+- 目前的全文檢查是 Fcitx 測試介面模擬，實際 Wayland 應用程式仍需人工試打。
 
-## 回報問題
+## 回報與授權
 
-請提供預期內容、實際結果、逐鍵順序，以及 Fcitx 5／libchewing 版本和出現問題的應用程式。避免提供密碼或私人輸入內容。
+問題回報請提供想輸入的內容、實際結果、逐鍵順序、版本與應用程式；避免提供密碼或私人內容。
 
-## 授權
-
-輸入法原始碼與新增測試為 LGPL-2.1-or-later；沿用的 `test/testchewing.cpp` 為 GPL-2.0-or-later。作者聲明見 [AUTHORS](AUTHORS)，授權全文見 [LICENSES](LICENSES)。
-
-詳細操作與本機測試環境見 [README.txt](README.txt)，版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
+程式碼與新增測試為 LGPL-2.1-or-later；沿用的 `test/testchewing.cpp` 為 GPL-2.0-or-later。見 [AUTHORS](AUTHORS) 與 [LICENSES](LICENSES)。故事文字另依來源說明，保留原附聲明，不併入程式碼授權。

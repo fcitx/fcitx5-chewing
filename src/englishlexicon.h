@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include "dailywords.h"
+#include "storywords.h"
 #include <fcitx-utils/standardpaths.h>
 #include <fstream>
 #include <set>
@@ -25,16 +26,24 @@ public:
   }
   void reload(const std::filesystem::path &root = configRoot()) {
     words_.clear();
-    // Exclude short words by default to limit Hsu collisions.
+    excluded_.clear();
+    // Most short words remain excluded to limit Hsu collisions.
+    // Keep explicitly supported short English words such as "is".
     // User additions and removals are applied after both built-in lists.
     std::istringstream builtins(
         "api app bash browser bug build chat chrome clang client code commit "
         "config cpp css database debug desktop docker email error fcitx firefox "
-        "git github google gpu html http https input java javascript json "
+        "git github google gpu html http https input is java javascript json "
         "kernel keyboard linux log markdown node npm openai package pip "
         "plugin project python react readme release rust script server "
         "shell source sql ssh sudo terminal test token typescript ubuntu "
-        "unicode update url user version vscode wayland website windows word words");
+        "unicode update url user version vscode wayland website windows word words "
+        "can't couldn't don't doesn't didn't isn't aren't wasn't weren't "
+        "hasn't haven't hadn't won't wouldn't shouldn't mustn't "
+        "i'm i've i'll i'd you're you've you'll you'd he's he'll he'd "
+        "she's she'll she'd it's it'll we're we've we'll we'd "
+        "they're they've they'll they'd that's there's here's what's "
+        "who's where's when's why's how's let's");
     std::string word;
     while (builtins >> word) {
       words_.insert(word);
@@ -43,6 +52,8 @@ public:
     while (daily >> word) {
       words_.insert(word);
     }
+    std::istringstream story{std::string(storyEnglishWords)};
+    while (story >> word) { words_.insert(word); }
     if (!root.empty()) {
       std::ifstream file(root / "mixed-chewing/english.txt");
       std::string line;
@@ -56,29 +67,44 @@ public:
           word.erase(0, 1);
         }
         word = lower(word);
-        if (word.empty() || word.size() > 64 ||
+        if (word.empty() || word.size() > 64 || word.front() == '\'' ||
+            word.back() == '\'' || word.find("''") != std::string::npos ||
             !std::all_of(word.begin(), word.end(),
-                         [](char c) { return c >= 'a' && c <= 'z'; })) {
+                         [](char c) { return (c >= 'a' && c <= 'z') || c == '\''; })) {
           continue;
         }
         if (remove) {
           words_.erase(word);
+          excluded_.insert(word);
         } else {
           words_.insert(word);
+          excluded_.erase(word);
         }
       }
     }
   }
   bool isWord(const std::string &word) const {
-    return words_.contains(lower(word));
+    const auto value = lower(word);
+    if (excluded_.contains(value)) { return false; }
+    return words_.contains(value) ||
+        (value.ends_with("'s") && possessiveBase(value.substr(0, value.size() - 2)));
   }
   bool isPrefix(const std::string &prefix) const {
-    auto value = lower(prefix);
-    auto it = words_.lower_bound(value);
-    return it != words_.end() && it->starts_with(value);
+    const auto value = lower(prefix);
+    const auto it = words_.lower_bound(value);
+    if (it != words_.end() && it->starts_with(value)) { return true; }
+    const auto apostrophe = value.find('\'');
+    if (apostrophe == std::string::npos) { return false; }
+    const auto base = value.substr(0, apostrophe);
+    const auto suffix = value.substr(apostrophe);
+    return (suffix == "'" || suffix == "'s") && possessiveBase(base) &&
+        !excluded_.contains(base + "'s");
   }
 
 private:
+  bool possessiveBase(const std::string &base) const {
+    return !base.empty() && base.find('\'') == std::string::npos && words_.contains(base);
+  }
   static std::string lower(std::string value) {
     for (auto &c : value) {
       if (c >= 'A' && c <= 'Z') {
@@ -88,5 +114,6 @@ private:
     return value;
   }
   std::set<std::string> words_;
+  std::set<std::string> excluded_;
 };
 } // namespace fcitx

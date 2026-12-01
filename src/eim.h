@@ -8,6 +8,7 @@
 #define _FCITX5_CHEWING_EIM_H_
 
 #include "englishlexicon.h"
+#include "englishcontext.h"
 #include <chewing.h>
 #include <cstddef>
 #include <fcitx-config/configuration.h>
@@ -212,10 +213,18 @@ public:
   void doReset(InputContextEvent &event);
 
   ChewingContext *context() { return context_.get(); }
+  void chooseLanguage(InputContext *ic, bool english);
+
 
 private:
   bool handleMixedKey(const InputMethodEntry &entry, KeyEvent &event);
   void replayEnglish(const InputMethodEntry &entry, InputContext *ic);
+  bool commitEnglish(InputContext *ic, const std::string &ending);
+  EnglishContext englishContext_;
+  std::string punctuationPrefix_;
+  std::string choiceEnding_;
+  bool choosingLanguage_ = false;
+  int languageCursor_ = 0;
   EnglishLexicon englishLexicon_;
   std::string english_;
   bool replaying_ = false;
@@ -229,6 +238,7 @@ private:
   MixedChewingConfig config_;
   UniqueCPtr<ChewingContext, chewing_delete> context_;
   TrackableObjectReference<InputContext> ic_;
+  std::unique_ptr<HandlerTableEntry<EventHandler>> contextKeyWatcher_;
 };
 
 class MixedChewingEngineFactory : public AddonFactory {

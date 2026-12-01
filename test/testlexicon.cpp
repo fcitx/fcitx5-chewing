@@ -16,11 +16,19 @@ int main() {
   FCITX_ASSERT(lexicon.isWord("CODEX"));
   FCITX_ASSERT(lexicon.isPrefix("cod"));
   FCITX_ASSERT(!lexicon.isWord("Python"));
-  for (auto shortWord : {"a", "i", "in", "is", "to", "of", "on", "go"}) {
-    FCITX_ASSERT(!lexicon.isWord(shortWord));
+  for (auto shortWord : {"a", "i", "in", "to", "of", "on", "go"}) {
+    FCITX_ASSERT(lexicon.isWord(shortWord));
   }
   FCITX_ASSERT(!lexicon.isWord("123"));
   FCITX_ASSERT(lexicon.isWord("API"));
+  FCITX_ASSERT(lexicon.isWord("is"));
+  for (const std::string word : {"tea's", "Tea's", "it's", "don't", "I'm"}) {
+    FCITX_ASSERT(lexicon.isWord(word)) << word;
+    for (size_t n = 1; n <= word.size(); ++n) {
+      FCITX_ASSERT(lexicon.isPrefix(word.substr(0, n))) << word;
+    }
+  }
+  FCITX_ASSERT(lexicon.isWord("IS"));
   for (auto word : {"english", "hello", "world", "thank", "you", "please",
                     "breakfast", "lunch", "dinner", "restaurant", "groceries",
                     "tomorrow", "morning", "afternoon", "evening", "monday",
@@ -62,6 +70,17 @@ int main() {
   FCITX_ASSERT(!lexicon.isPrefix(tooLong));
   FCITX_ASSERT(!lexicon.isWord("invalid-word"));
   FCITX_ASSERT(!lexicon.isWord("café"));
+  std::ofstream(root / "mixed-chewing/english.txt")
+      << "codex's\n-tea's\n'bad\nbad'\nbad''word\n-don't\n";
+  lexicon.reload(root);
+  FCITX_ASSERT(lexicon.isWord("codex's"));
+  FCITX_ASSERT(lexicon.isWord("tea"));
+  FCITX_ASSERT(!lexicon.isWord("tea's"));
+  FCITX_ASSERT(!lexicon.isPrefix("tea'"));
+  FCITX_ASSERT(!lexicon.isWord("don't"));
+  FCITX_ASSERT(!lexicon.isWord("'bad"));
+  FCITX_ASSERT(!lexicon.isWord("bad'"));
+  FCITX_ASSERT(!lexicon.isWord("bad''word"));
   // Removing the file restores built-ins and discards custom additions.
   std::filesystem::remove(root / "mixed-chewing/english.txt");
   lexicon.reload(root);

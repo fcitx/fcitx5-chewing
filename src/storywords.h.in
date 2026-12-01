@@ -1,0 +1,7 @@
+// Vocabulary data attribution: test/corpora/SOURCE-NOTICE.txt
+#pragma once
+#include <string_view>
+namespace fcitx {
+inline constexpr std::string_view storyEnglishWords = R"STORYWORDS(
+@STORY_ENGLISH_WORDS@)STORYWORDS";
+}

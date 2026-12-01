@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {
+      "title": "Alice's Adventures in Wonderland — Lewis Carroll (1865)",
+      "file": "carroll-alice.txt",
+      "source": "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/gutenberg.zip",
+      "sha256": "5ce9042c0d8536b072b61d4c7c4e6d70c72d9dbb5f3d816261326d9280749266",
+      "word_occurrences": 26687,
+      "unique_lowercase_forms": 2629,
+      "normalized_ascii_characters": 142452
+    },
+    {
+      "title": "The Wisdom of Father Brown — G. K. Chesterton (1914)",
+      "file": "chesterton-brown.txt",
+      "source": "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/gutenberg.zip",
+      "sha256": "67027976205b4b30e367c704807f56c8ffac3e8ea6037d993e57ab1fe28447ec",
+      "word_occurrences": 72389,
+      "unique_lowercase_forms": 7882,
+      "normalized_ascii_characters": 397874
+    }
+  ],
+  "combined_unique_forms": 8653
+}

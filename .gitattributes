@@ -1,0 +1,2 @@
+# Preserve third-party corpus files byte for byte, including original whitespace.
+test/corpora/*.txt -whitespace

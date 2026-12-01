@@ -13,7 +13,9 @@ for relative in \
     usr/share/fcitx5/inputmethod/mixed-chewing.conf; do
     [[ -f "$project_dir/package/$relative" ]] || { echo "缺少檔案：$relative" >&2; exit 1; }
 done
-install -Dm755 "$project_dir/package/usr/lib/fcitx5/libmixedchewing.so" "$install_root/usr/lib/fcitx5/libmixedchewing.so"
+# Replace the inode so a running Fcitx process keeps a valid old mapping.
+install -Dm755 "$project_dir/package/usr/lib/fcitx5/libmixedchewing.so" "$install_root/usr/lib/fcitx5/libmixedchewing.so.new"
+mv -f -- "$install_root/usr/lib/fcitx5/libmixedchewing.so.new" "$install_root/usr/lib/fcitx5/libmixedchewing.so"
 install -Dm644 "$project_dir/package/usr/share/fcitx5/addon/mixedchewing.conf" "$install_root/usr/share/fcitx5/addon/mixedchewing.conf"
 install -Dm644 "$project_dir/package/usr/share/fcitx5/inputmethod/mixed-chewing.conf" "$install_root/usr/share/fcitx5/inputmethod/mixed-chewing.conf"
 echo '已安裝混合酷音的三個獨立檔案。重新啟動 Fcitx 5 後，在設定中新增「混合酷音（許氏）」。'

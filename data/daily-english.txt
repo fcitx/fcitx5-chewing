@@ -808,6 +808,8 @@ found
 four
 fourteen
 fourth
+fox
+foxes
 free
 freezer
 french
@@ -1054,6 +1056,10 @@ journey
 json
 juice
 july
+jump
+jumped
+jumping
+jumps
 june
 just
 kaohsiung
@@ -1095,6 +1101,7 @@ later
 laundry
 layout
 layouts
+lazy
 learn
 learned
 learning

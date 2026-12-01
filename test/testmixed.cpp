@@ -80,6 +80,33 @@ int main() {
       FCITX_ASSERT(key("space"));
       FCITX_ASSERT(ic->inputPanel().preedit().empty());
     }
+    // Regression: short English must be committed, not disappear on space.
+    for (const auto word : {"is", "Is", "IS"}) {
+      type(word);
+      const auto before = actualCommits.size();
+      expect(std::string(word) + " ");
+      key("space");
+      FCITX_ASSERT(actualCommits.size() == before + 1) << "Missing commit for " << word;
+      FCITX_ASSERT(actualCommits.back() == std::string(word) + " ");
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    }
+    for (const auto word : {"tea's", "Tea's", "TEA'S", "desktop's", "it's", "don't", "can't", "I'm", "we're", "they've"}) {
+      type(word);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == word) << word;
+      expect(std::string(word) + " "); key("space");
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    }
+    type("tea's"); key("BackSpace");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "tea'");
+    key("BackSpace");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "tea");
+    type("'s"); expect("tea's"); key("Return");
+    for (const auto ending : {",", ".", "!", "?", ":", ";"}) {
+      type("dog");
+      expect(std::string("dog") + ending);
+      type(ending);
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    }
     // Exercise actual Fcitx key handling for every daily word, including
     // all prefix overlaps, rather than just testing set membership.
     std::istringstream daily{std::string(dailyEnglishWords)};
@@ -90,6 +117,10 @@ int main() {
       FCITX_ASSERT(ic->inputPanel().preedit().toString() == dailyWord);
       expect(dailyWord + " ");
       FCITX_ASSERT(key("space"));
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+      type(dailyWord + "'s");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == dailyWord + "'s");
+      expect(dailyWord + "'s "); key("space");
       FCITX_ASSERT(ic->inputPanel().preedit().empty());
       ++testedWords;
     }
@@ -151,7 +182,8 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
     expect("非"); key("Return");
 
-    for (auto phrase : {"hello world", "good morning", "thank you",
+    for (auto phrase : {"hello world", "good morning", "thank you", "this is good", "fox jump dog",
+                        "the quick brown fox jumps over the lazy dog",
                         "please help", "english input works",
                         "open desktop settings", "check these words",
                         "today feels great", "please send message",
@@ -170,6 +202,8 @@ int main() {
              std::pair{"fa", "非"}, std::pair{"ce", "吸"},
              std::pair{"de", "低"}, std::pair{"ba", "背"}, std::pair{"go", "勾"}}) {
       type(keys);
+      // Newly supported short English forms remain explicitly selectable as Hsu.
+      if (std::string(keys) == "de" || std::string(keys) == "go") key("Tab");
       key("space");
       auto text = ic->inputPanel().preedit().toString();
       FCITX_ASSERT(text == expected);
