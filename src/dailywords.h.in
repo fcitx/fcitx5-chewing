@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+#pragma once
+#include <string_view>
+namespace fcitx {
+inline constexpr std::string_view dailyEnglishWords = R"DAILYWORDS(
+@DAILY_ENGLISH_WORDS@)DAILYWORDS";
+}

@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "testdir.h"
+#include "dailywords.h"
+#include <sstream>
+#include <utility>
+#include <fcitx-utils/log.h>
 #include "testfrontend_public.h"
 #include <fcitx-config/rawconfig.h>
 #include <fcitx-utils/eventdispatcher.h>
@@ -12,6 +16,7 @@
 #include <filesystem>
 using namespace fcitx;
 int main() {
+  Log::setLogRule("default=1");
   std::filesystem::remove_all(TESTING_BINARY_DIR "/isolated-testmixed.cpp");
   setupTestingEnvironment(TESTING_BINARY_DIR, {TESTING_BINARY_DIR "/src"},
                           {TESTING_BINARY_DIR "/test"});
@@ -52,13 +57,61 @@ int main() {
     };
     FCITX_ASSERT(key("Control+space"));
     FCITX_ASSERT(instance.inputMethod(ic) == "mixed-chewing");
-    for (auto word : {"Python", "API", "Linux", "python", "git"}) {
+    for (auto word : {"Python", "API", "Linux", "python", "git", "desktop", "Desktop",
+                      "word", "words", "Words", "english", "English", "ENGLISH"}) {
       type(word);
       FCITX_ASSERT(ic->inputPanel().preedit().toString() == word);
       expect(std::string(word) + " ");
       FCITX_ASSERT(key("space"));
       FCITX_ASSERT(ic->inputPanel().preedit().empty());
     }
+    // Exercise actual Fcitx key handling for every daily word, including
+    // all prefix overlaps, rather than just testing set membership.
+    std::istringstream daily{std::string(dailyEnglishWords)};
+    std::string dailyWord;
+    size_t testedWords = 0;
+    while (daily >> dailyWord) {
+      type(dailyWord);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == dailyWord);
+      expect(dailyWord + " ");
+      FCITX_ASSERT(key("space"));
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+      ++testedWords;
+    }
+    FCITX_ASSERT(testedWords >= 2000);
+    for (auto phrase : {"hello world", "good morning", "thank you",
+                        "please help", "english input works",
+                        "open desktop settings", "check these words",
+                        "today feels great", "please send message",
+                        "where are these files"}) {
+      std::istringstream sentence(phrase);
+      std::string word;
+      while (sentence >> word) {
+        type(word);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == word);
+        expect(word + " ");
+        key("space");
+      }
+    }
+    // These Hsu syllables remain Chinese when space completes them.
+    for (const auto &[keys, expected] : {
+             std::pair{"fa", "非"}, std::pair{"ce", "吸"},
+             std::pair{"de", "低"}, std::pair{"ba", "背"}, std::pair{"go", "勾"}}) {
+      type(keys);
+      key("space");
+      auto text = ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(text == expected);
+      expect(text);
+      key("Return");
+    }
+    // English words can overlap with Hsu: Tab must still resolve to Chinese.
+    type("can");
+    key("Tab");
+    key("space");
+    auto resolved = ic->inputPanel().preedit().toString();
+    FCITX_ASSERT(!resolved.empty() && resolved != "can");
+    expect(resolved);
+    key("Return");
     type("Pytho");
     key("BackSpace");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "Pyth");

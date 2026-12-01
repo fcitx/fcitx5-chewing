@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 #include <algorithm>
+#include "dailywords.h"
 #include <fcitx-utils/standardpaths.h>
 #include <fstream>
 #include <set>
@@ -15,18 +16,22 @@ public:
   reload(const std::filesystem::path &root =
              StandardPaths::global().userDirectory(StandardPathsType::Config)) {
     words_.clear();
-    // A deliberately small starter dictionary: avoid common one/two-key
-    // Hsu collisions. Users can add words or remove them using -word.
+    // Exclude short words by default to limit Hsu collisions.
+    // User additions and removals are applied after both built-in lists.
     std::istringstream builtins(
         "api app bash browser bug build chat chrome clang client code commit "
-        "config cpp css database debug docker email error fcitx firefox "
+        "config cpp css database debug desktop docker email error fcitx firefox "
         "git github google gpu html http https input java javascript json "
         "kernel keyboard linux log markdown node npm openai package pip "
         "plugin project python react readme release rust script server "
         "shell source sql ssh sudo terminal test token typescript ubuntu "
-        "unicode update url user version vscode wayland website windows");
+        "unicode update url user version vscode wayland website windows word words");
     std::string word;
     while (builtins >> word) {
+      words_.insert(word);
+    }
+    std::istringstream daily{std::string(dailyEnglishWords)};
+    while (daily >> word) {
       words_.insert(word);
     }
     if (!root.empty()) {
